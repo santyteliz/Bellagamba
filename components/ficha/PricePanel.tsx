@@ -18,14 +18,13 @@ interface P {
   operacion: string;
 }
 
-export function goToAgendar() {
-  window.dispatchEvent(new CustomEvent("bg:agendar"));
+export function goToConsulta() {
   const el = document.getElementById("contacto-ficha");
   const lenis = (window as unknown as { __lenis?: { scrollTo(t: HTMLElement, o: object): void } }).__lenis;
   if (el) lenis ? lenis.scrollTo(el, { offset: -90 }) : el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-/** Panel lateral sticky (desktop) con precio, WhatsApp y Agendar visita + card del asesor */
+/** Panel lateral sticky (desktop) con precio, WhatsApp y consulta + card del asesor */
 export function PricePanel({ p }: { p: P }) {
   const asesor = useAsesor();
   const msg = fichaWhatsAppMessage(p, asesor);
@@ -45,10 +44,10 @@ export function PricePanel({ p }: { p: P }) {
         </a>
         <button
           type="button"
-          onClick={goToAgendar}
+          onClick={goToConsulta}
           className="inline-flex h-14 items-center justify-center gap-2.5 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition-colors hover:bg-naranja hover:text-ink"
         >
-          <Icon name="calendar" size={18} /> Agendar visita
+          <Icon name="mail" size={18} /> Enviar consulta
         </button>
       </div>
       <AdvisorCard asesor={asesor} className="mt-6 border-t border-ink/10 pt-6" />
@@ -81,7 +80,7 @@ export function AdvisorCard({ asesor, className }: { asesor: string | null; clas
   );
 }
 
-/** Barra sticky inferior (mobile/tablet): precio + WhatsApp + Agendar */
+/** Barra sticky inferior (mobile/tablet): precio + llamar + WhatsApp */
 export function MobileStickyBar({ p }: { p: P }) {
   const asesor = useAsesor();
   const [show, setShow] = useState(false);
@@ -106,9 +105,9 @@ export function MobileStickyBar({ p }: { p: P }) {
               <p className="truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-gris-text">{p.estado === "reservada" ? "Reservada" : "Precio"}</p>
               <p className="truncate text-lg font-semibold tabular-nums leading-tight">{formatPrice(p.precio, p.moneda)}</p>
             </div>
-            <button type="button" onClick={goToAgendar} aria-label="Agendar visita" className="grid size-12 shrink-0 place-items-center rounded-full border border-ink/15">
-              <Icon name="calendar" size={20} />
-            </button>
+            <a href={SITE.phoneHref} aria-label={`Llamar al ${SITE.phone}`} className="grid size-12 shrink-0 place-items-center rounded-full border border-ink/15">
+              <Icon name="phone" size={20} />
+            </a>
             <a
               href={waLink(fichaWhatsAppMessage(p, asesor))}
               target="_blank"

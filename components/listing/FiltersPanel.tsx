@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import clsx from "clsx";
 import { useEffect, useId, useState } from "react";
 import { motion } from "framer-motion";
@@ -15,85 +14,91 @@ export interface FacetData {
   allTipos: string[];
   allBarrios: string[];
   allFeatures: string[];
-  priceBounds: [number, number];
 }
 
-export function FiltersPanel({
-  f,
-  set,
-  facets,
-  locked,
-}: {
-  f: Filters;
-  set: (patch: Partial<Filters>) => void;
-  facets: FacetData;
-  locked: Operacion | null;
-}) {
-  const toggle = (key: "tipos" | "barrios" | "features", v: string) => set({ [key]: f[key].includes(v) ? f[key].filter((x) => x !== v) : [...f[key], v] } as Partial<Filters>);
+type SetF = (patch: Partial<Filters>) => void;
 
+/** Panel completo (drawer mobile). En desktop cada grupo vive en un popover de la barra superior. */
+export function FiltersPanel({ f, set, facets, locked }: { f: Filters; set: SetF; facets: FacetData; locked: Operacion | null }) {
   return (
     <div className="space-y-9">
-      <Group title="Operación">
-        <div className="flex flex-wrap gap-2">
-          {(["venta", "alquiler", "temporario"] as Operacion[]).map((op) =>
-            locked ? (
-              <Link
-                key={op}
-                href={`/inmobiliaria/${op}`}
-                aria-current={locked === op ? "page" : undefined}
-                className={clsx("inline-flex h-10 items-center rounded-full border px-4 text-sm font-medium capitalize transition-colors", locked === op ? "border-ink bg-ink text-white" : "border-ink/15 bg-white hover:border-ink")}
-              >
-                {op}
-              </Link>
-            ) : (
-              <Pill key={op} on={f.operacion === op} onClick={() => set({ operacion: f.operacion === op ? null : op })}>
-                <span className="capitalize">{op}</span>
-              </Pill>
-            )
-          )}
-        </div>
-      </Group>
-
+      <QuickToggles f={f} set={set} locked={locked} />
       <Group title="Tipo de propiedad">
-        {facets.allTipos.map((t) => (
-          <Check key={t} label={t} count={facets.tipos.get(t) ?? 0} checked={f.tipos.includes(t)} onChange={() => toggle("tipos", t)} />
-        ))}
+        <TipoList f={f} set={set} facets={facets} />
       </Group>
-
       <Group title="Barrio">
-        {facets.allBarrios.map((b) => (
-          <Check key={b} label={b} count={facets.barrios.get(b) ?? 0} checked={f.barrios.includes(b)} onChange={() => toggle("barrios", b)} />
-        ))}
+        <BarrioList f={f} set={set} facets={facets} />
       </Group>
-
       <Group title="Precio (USD)">
-        <PriceRange bounds={facets.priceBounds} min={f.precioMin} max={f.precioMax} onCommit={(a, b) => set({ precioMin: a, precioMax: b })} />
+        <PriceInputs min={f.precioMin} max={f.precioMax} onCommit={(a, b) => set({ precioMin: a, precioMax: b })} />
       </Group>
-
       <Group title="Dormitorios">
         <MinPills value={f.dormitorios} options={[1, 2, 3, 4]} onChange={(v) => set({ dormitorios: v })} />
       </Group>
-      <Group title="Ambientes">
-        <MinPills value={f.ambientes} options={[1, 2, 3, 4, 5]} onChange={(v) => set({ ambientes: v })} />
-      </Group>
+      <MoreFilters f={f} set={set} facets={facets} />
+    </div>
+  );
+}
+
+export function QuickToggles({ f, set, locked, className }: { f: Filters; set: SetF; locked: Operacion | null; className?: string }) {
+  return (
+    <div className={clsx("flex flex-wrap gap-2", className)}>
+      <Toggle on={f.credito} onClick={() => set({ credito: !f.credito })} icon="coin">
+        Con crédito
+      </Toggle>
+      {locked !== "alquiler" && locked !== "temporario" && (
+        <Toggle on={f.emprendimiento} onClick={() => set({ emprendimiento: !f.emprendimiento })} icon="building">
+          Emprendimientos
+        </Toggle>
+      )}
+    </div>
+  );
+}
+
+export function TipoList({ f, set, facets }: { f: Filters; set: SetF; facets: FacetData }) {
+  const toggle = (v: string) => set({ tipos: f.tipos.includes(v) ? f.tipos.filter((x) => x !== v) : [...f.tipos, v] });
+  return (
+    <>
+      {facets.allTipos.map((t) => (
+        <Check key={t} label={t} disabled={!facets.tipos.get(t)} checked={f.tipos.includes(t)} onChange={() => toggle(t)} />
+      ))}
+    </>
+  );
+}
+
+export function BarrioList({ f, set, facets }: { f: Filters; set: SetF; facets: FacetData }) {
+  const toggle = (v: string) => set({ barrios: f.barrios.includes(v) ? f.barrios.filter((x) => x !== v) : [...f.barrios, v] });
+  return (
+    <>
+      {facets.allBarrios.map((b) => (
+        <Check key={b} label={b} disabled={!facets.barrios.get(b)} checked={f.barrios.includes(b)} onChange={() => toggle(b)} />
+      ))}
+    </>
+  );
+}
+
+export function MoreFilters({ f, set, facets }: { f: Filters; set: SetF; facets: FacetData }) {
+  const toggle = (v: string) => set({ features: f.features.includes(v) ? f.features.filter((x) => x !== v) : [...f.features, v] });
+  return (
+    <div className="space-y-9">
       <Group title="Baños">
         <MinPills value={f.banos} options={[1, 2, 3]} onChange={(v) => set({ banos: v })} />
       </Group>
-
       <Group title="Superficie (m²)">
         <M2Inputs min={f.m2Min} max={f.m2Max} onCommit={(a, b) => set({ m2Min: a, m2Max: b })} />
       </Group>
-
       <Group title="Características">
-        {facets.allFeatures.map((k) => (
-          <Check key={k} label={FEATURE_LABELS[k] ?? k} count={facets.features.get(k) ?? 0} checked={f.features.includes(k)} onChange={() => toggle("features", k)} />
-        ))}
+        {facets.allFeatures
+          .filter((k) => k !== "apto-credito")
+          .map((k) => (
+            <Check key={k} label={FEATURE_LABELS[k] ?? k} disabled={!facets.features.get(k)} checked={f.features.includes(k)} onChange={() => toggle(k)} />
+          ))}
       </Group>
     </div>
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+export function Group({ title, children }: { title: string; children: React.ReactNode }) {
   const id = useId();
   return (
     <fieldset aria-labelledby={id}>
@@ -102,6 +107,26 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
       </legend>
       <div className="space-y-1">{children}</div>
     </fieldset>
+  );
+}
+
+function Toggle({ on, onClick, icon, children }: { on: boolean; onClick: () => void; icon: string; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onClick}
+      className={clsx(
+        "inline-flex h-10 items-center gap-2 rounded-full border pl-2 pr-4 text-sm font-semibold transition-all duration-300 active:scale-95",
+        on ? "border-naranja bg-naranja text-ink" : "border-ink/15 bg-white hover:border-ink"
+      )}
+    >
+      <span className={clsx("grid size-7 place-items-center rounded-full transition-colors", on ? "bg-ink text-naranja" : "bg-crema text-ink")}>
+        {on ? <Icon name="check" size={14} strokeWidth={2.5} /> : <Icon name={icon} size={14} />}
+      </span>
+      {children}
+    </button>
   );
 }
 
@@ -118,7 +143,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-function MinPills({ value, options, onChange }: { value: number | null; options: number[]; onChange: (v: number | null) => void }) {
+export function MinPills({ value, options, onChange }: { value: number | null; options: number[]; onChange: (v: number | null) => void }) {
   return (
     <div className="flex flex-wrap gap-2">
       <Pill on={!value} onClick={() => onChange(null)}>
@@ -133,8 +158,8 @@ function MinPills({ value, options, onChange }: { value: number | null; options:
   );
 }
 
-function Check({ label, count, checked, onChange }: { label: string; count: number; checked: boolean; onChange: () => void }) {
-  const disabled = count === 0 && !checked;
+export function Check({ label, checked, onChange, disabled: dis }: { label: string; checked: boolean; onChange: () => void; disabled?: boolean }) {
+  const disabled = !!dis && !checked;
   return (
     <label className={clsx("group flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-ink/[0.04]", disabled && "cursor-default opacity-40")}>
       <input type="checkbox" checked={checked} onChange={onChange} disabled={disabled} className="peer sr-only" />
@@ -150,64 +175,43 @@ function Check({ label, count, checked, onChange }: { label: string; count: numb
         </motion.svg>
       </span>
       <span className="flex-1 text-[15px]">{label}</span>
-      <span className="text-[13px] tabular-nums text-gris-text">{count}</span>
     </label>
   );
 }
 
-const fmt = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("es-AR", { maximumFractionDigits: 2 })} M` : `${Math.round(n / 1000).toLocaleString("es-AR")} mil`);
+const fmtThousands = (v: string) => (v ? Number(v).toLocaleString("es-AR") : "");
 
-/** Slider de rango doble (precio) */
-export function PriceRange({ bounds, min, max, onCommit }: { bounds: [number, number]; min: number | null; max: number | null; onCommit: (a: number | null, b: number | null) => void }) {
-  const [lo, hi] = bounds;
-  const step = 10000;
-  const [a, setA] = useState(min ?? lo);
-  const [b, setB] = useState(max ?? hi);
+/** Precio desde / hasta (USD). La búsqueda incluye opciones ±10% del rango. */
+export function PriceInputs({ min, max, onCommit }: { min: number | null; max: number | null; onCommit: (a: number | null, b: number | null) => void }) {
+  const [a, setA] = useState(min ? String(min) : "");
+  const [b, setB] = useState(max ? String(max) : "");
   useEffect(() => {
-    setA(min ?? lo);
-    setB(max ?? hi);
-  }, [min, max, lo, hi]);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const na = a <= lo ? null : a;
-      const nb = b >= hi ? null : b;
-      if (na !== min || nb !== max) onCommit(na, nb);
-    }, 350);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a, b]);
-  const pa = ((a - lo) / (hi - lo)) * 100;
-  const pb = ((b - lo) / (hi - lo)) * 100;
+    setA(min ? String(min) : "");
+    setB(max ? String(max) : "");
+  }, [min, max]);
+  const commit = () => {
+    let na = a ? Number(a) : null;
+    let nb = b ? Number(b) : null;
+    if (na && nb && na > nb) [na, nb] = [nb, na];
+    if (na !== min || nb !== max) onCommit(na, nb);
+  };
+  const cls = "h-12 w-full rounded-xl border border-ink/15 bg-white pl-12 pr-3 text-[15px] font-medium tabular-nums outline-none focus:border-ink";
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between text-sm font-semibold tabular-nums">
-        <span>USD {fmt(a)}</span>
-        <span>{b >= hi ? `USD ${fmt(hi)}+` : `USD ${fmt(b)}`}</span>
+      <div className="flex items-center gap-2">
+        <label className="relative flex-1">
+          <span className="sr-only">Precio desde</span>
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-gris-text">USD</span>
+          <input inputMode="numeric" placeholder="Desde" value={fmtThousands(a)} onChange={(e) => setA(e.target.value.replace(/\D/g, ""))} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} className={cls} />
+        </label>
+        <Icon name="minus" size={14} className="shrink-0 text-gris" />
+        <label className="relative flex-1">
+          <span className="sr-only">Precio hasta</span>
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-gris-text">USD</span>
+          <input inputMode="numeric" placeholder="Hasta" value={fmtThousands(b)} onChange={(e) => setB(e.target.value.replace(/\D/g, ""))} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} className={cls} />
+        </label>
       </div>
-      <div className="relative h-6">
-        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-ink/10" />
-        <div className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-naranja" style={{ left: `${pa}%`, right: `${100 - pb}%` }} />
-        <input
-          type="range"
-          aria-label="Precio mínimo"
-          min={lo}
-          max={hi}
-          step={step}
-          value={a}
-          onChange={(e) => setA(Math.min(Number(e.target.value), b - step))}
-          className="range-thumb absolute inset-0 h-6 w-full"
-        />
-        <input
-          type="range"
-          aria-label="Precio máximo"
-          min={lo}
-          max={hi}
-          step={step}
-          value={b}
-          onChange={(e) => setB(Math.max(Number(e.target.value), a + step))}
-          className="range-thumb absolute inset-0 h-6 w-full"
-        />
-      </div>
+      <p className="mt-2.5 text-[12px] text-gris-text">Incluimos opciones hasta un 10% por encima y por debajo del rango.</p>
     </div>
   );
 }

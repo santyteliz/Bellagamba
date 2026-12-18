@@ -8,6 +8,7 @@ const MAP: Record<string, (typeof ASUNTOS)[number]> = {
   alquilar: "Quiero alquilar mi propiedad",
   tasacion: "Tasación",
   busco: "Busco propiedad",
+  credito: "Crédito hipotecario",
   consulta: "Consulta general",
 };
 

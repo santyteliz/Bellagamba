@@ -11,18 +11,19 @@ import { ShulbiusMark } from "@/components/ui/Logo";
 import { WhatsAppIcon } from "@/components/ui/Icon";
 import { formatPrice } from "@/lib/format";
 import { waLink } from "@/lib/site";
+import { getContent } from "@/lib/cms";
 
 export const metadata: Metadata = {
   title: "Shulbius · Desarrollos premium en Vicente López",
-  description: "Shulbius, la marca de desarrollos premium de Bellagamba en Vicente López: Kite, Mill3, Drei, Emme, Doc y Dream.",
+  description: "Shulbius: casas en altura. Desarrollos residenciales de alta gama en el corredor de Zona Norte, de baja altura y con unidades limitadas.",
   alternates: { canonical: "/desarrolladora/shulbius" },
 };
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
 export default async function Page() {
-  const hrefs = await devHrefs();
-  const kite = await getPropertyById(13113629);
+  const [hrefs, kite, c] = await Promise.all([devHrefs(), getPropertyById(13113629), getContent()]);
+  const parrafos = c.shulbius.texto.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
   const shul = DESARROLLOS.filter((x) => x.marca === "Shulbius");
   // Fotos de Kite sin el plano (06.jpg es una planta)
   const fotos = kite ? kite.fotos.slice(0, 3) : [];
@@ -34,11 +35,35 @@ export default async function Page() {
           Shulbius
         </h1>
         <p className="hero-fade mt-6 text-[12px] uppercase tracking-shulbius text-white/70" style={d(350)}>
-          Vicente López · Desarrollos
+          {c.shulbius.titulo1} {c.shulbius.titulo2.replace(/\.$/, "")}
         </p>
-        <p className="hero-fade mx-auto mt-12 max-w-xl text-lg leading-relaxed text-white/70" style={d(500)}>
-          Arquitectura contemporánea, materiales nobles y foco en la calidad de vida. Una marca de Bellagamba Desarrolladora.
-        </p>
+        <div className="hero-fade mt-12 flex flex-wrap justify-center gap-3" style={d(500)}>
+          <ButtonLink href={c.shulbius.url} external arrow>
+            Visitá shulbius.com
+          </ButtonLink>
+        </div>
+      </section>
+
+      {/* El espíritu de la marca */}
+      <section aria-labelledby="espiritu-t" className="border-t border-white/10 py-24 lg:py-36">
+        <div className="container-x grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className="text-[12px] uppercase tracking-shulbius text-naranja">El espíritu de la marca</p>
+            <RevealLines id="espiritu-t" className="mt-6 text-h2 font-light" lines={[c.shulbius.titulo1, <span key="b" className="text-naranja">{c.shulbius.titulo2}</span>]} />
+          </div>
+          <div className="space-y-6 text-lg leading-relaxed text-white/70 lg:col-span-7 lg:col-start-6">
+            {parrafos.map((t, i) => (
+              <Reveal key={i} as="p" kind="fade" className={i === 0 ? "text-xl text-white lg:text-2xl lg:leading-snug" : undefined}>
+                {t}
+              </Reveal>
+            ))}
+            <Reveal kind="fade" className="pt-4">
+              <ButtonLink href={c.shulbius.url} external variant="outline-light" arrow>
+                Conocé más en shulbius.com
+              </ButtonLink>
+            </Reveal>
+          </div>
+        </div>
       </section>
 
       {kite && (

@@ -13,6 +13,11 @@ import { CustomCursor } from "@/components/layout/CustomCursor";
 import { Analytics } from "@/components/layout/Analytics";
 import { Toaster } from "@/components/layout/Toaster";
 import { FooterGate } from "@/components/layout/FooterGate";
+import { PublicOnly } from "@/components/layout/PublicOnly";
+import { ContentProvider } from "@/components/cms/ContentProvider";
+import { LeadModal } from "@/components/cta/LeadModal";
+import { CtaDock } from "@/components/cta/CtaDock";
+import { getContent } from "@/lib/cms";
 
 const manrope = Manrope({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-manrope", display: "swap" });
 
@@ -41,14 +46,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const orgJsonLd = {
+const orgJsonLd = () => ({
   "@context": "https://schema.org",
   "@type": "RealEstateAgent",
   name: SITE.legalName,
   url: SITE.url,
   logo: `${SITE.url}/marca/logo-bellagamba.png`,
   image: `${SITE.url}/marca/logo-bellagamba.png`,
-  telephone: "+54 11 4797-5880",
+  telephone: SITE.phoneHref.replace("tel:", ""),
   email: SITE.email,
   foundingDate: String(SITE.since),
   address: {
@@ -65,31 +70,40 @@ const orgJsonLd = {
     { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:30", closes: "13:00" },
   ],
   sameAs: Object.values(SITE.social).filter(Boolean),
-};
+});
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const content = await getContent();
   return (
     <html lang="es-AR" className={manrope.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: preloaderScript }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd()) }} />
       </head>
       <body className="min-h-dvh">
-        <Preloader />
-        <Header />
-        <main id="main" tabIndex={-1} className="outline-none">
-          {children}
-        </main>
-        <FooterGate>
-          <Footer />
-        </FooterGate>
-        <WhatsAppFloat />
-        <CookieBanner />
-        <Toaster />
-        <PageTransition />
-        <CustomCursor />
-        <SmoothScroll />
-        <Analytics />
+        <ContentProvider value={content}>
+          <Preloader />
+          <PublicOnly>
+            <Header />
+          </PublicOnly>
+          <main id="main" tabIndex={-1} className="outline-none">
+            {children}
+          </main>
+          <PublicOnly>
+            <FooterGate>
+              <Footer />
+            </FooterGate>
+            <CtaDock />
+            <WhatsAppFloat />
+            <CookieBanner />
+            <LeadModal />
+            <PageTransition />
+            <CustomCursor />
+            <SmoothScroll />
+            <Analytics />
+          </PublicOnly>
+          <Toaster />
+        </ContentProvider>
       </body>
     </html>
   );

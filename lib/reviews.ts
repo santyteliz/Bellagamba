@@ -11,7 +11,8 @@ export interface Review {
 
 /**
  * Reseñas reales de Google (Places API, New). Requiere GOOGLE_PLACES_API_KEY y GOOGLE_PLACE_ID.
- * Sin credenciales devolvemos 3 slots "[RESEÑA REAL PENDIENTE]": NO se inventan reseñas.
+ * Solo se muestran reseñas de 5 estrellas. Sin credenciales (o sin reseñas) se usan las cargadas en el panel;
+ * si tampoco hay, la sección no se muestra. NO se inventan reseñas.
  */
 export async function getGoogleReviews(): Promise<{ reviews: Review[]; rating: number | null; total: number | null; live: boolean }> {
   const key = process.env.GOOGLE_PLACES_API_KEY;
@@ -29,7 +30,7 @@ export async function getGoogleReviews(): Promise<{ reviews: Review[]; rating: n
           reviews?: { rating: number; text?: { text: string }; relativePublishTimeDescription?: string; authorAttribution?: { displayName: string; photoUri?: string } }[];
         };
         const reviews = (j.reviews || [])
-          .filter((r) => r.rating >= 4 && r.text?.text)
+          .filter((r) => r.rating === 5 && r.text?.text)
           .map((r) => ({ author: r.authorAttribution?.displayName || "Cliente", rating: r.rating, text: r.text!.text, relativeTime: r.relativePublishTimeDescription, photo: r.authorAttribution?.photoUri }));
         if (reviews.length) return { reviews, rating: j.rating ?? null, total: j.userRatingCount ?? null, live: true };
       }
@@ -38,7 +39,7 @@ export async function getGoogleReviews(): Promise<{ reviews: Review[]; rating: n
     }
   }
   return {
-    reviews: [1, 2, 3].map(() => ({ author: "[RESEÑA REAL PENDIENTE]", rating: 5, text: "Acá va una reseña real de Google de un cliente de Bellagamba. Se carga automáticamente al configurar la Places API.", pending: true })),
+    reviews: [],
     rating: null,
     total: null,
     live: false,

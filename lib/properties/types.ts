@@ -35,6 +35,27 @@ export interface RawProperty {
   videos?: string[];
   planos?: string[];
   tour360?: string | null;
+  // Campos opcionales que puede fijar el panel (o el adapter de Hunter)
+  estado?: "disponible" | "reservada";
+  apto_credito?: boolean;
+  emprendimiento?: boolean;
+  /** Cargada a mano desde el panel (no viene del CRM) */
+  manual?: boolean;
+  creada?: string;
+}
+
+/** Cambios del panel sobre una propiedad del CRM (o manual). Solo los campos presentes pisan al original. */
+export interface PropertyOverride {
+  oculta?: boolean;
+  destacada?: boolean;
+  precio?: number | null;
+  moneda?: string;
+  titulo?: string;
+  descripcion?: string;
+  estado?: "disponible" | "reservada";
+  apto_credito?: boolean;
+  emprendimiento?: boolean;
+  actualizado?: string;
 }
 
 export interface Feature {
@@ -42,7 +63,7 @@ export interface Feature {
   label: string;
 }
 
-export interface Property extends Omit<RawProperty, "operacion" | "orientacion" | "m2_totales"> {
+export interface Property extends Omit<RawProperty, "operacion" | "orientacion" | "m2_totales" | "estado" | "manual"> {
   operacion: Operacion;
   orientacion: string | null;
   m2_totales: number | null;
@@ -52,6 +73,8 @@ export interface Property extends Omit<RawProperty, "operacion" | "orientacion" 
   features: Feature[];
   aptoCredito: boolean;
   aEstrenar: boolean;
+  emprendimiento: boolean;
+  manual: boolean;
   /** Descripción en párrafos limpios */
   parrafos: string[];
   href: string;
@@ -90,6 +113,7 @@ export type PropertyCard = Pick<
   | "features"
   | "aptoCredito"
   | "aEstrenar"
+  | "emprendimiento"
   | "href"
   | "lat_aprox"
   | "lng_aprox"

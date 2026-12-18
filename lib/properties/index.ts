@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { jsonAdapter } from "./jsonAdapter";
 import { normalize, toCard } from "./normalize";
-import type { Operacion, Property, PropertyAdapter } from "./types";
+import type { Operacion, Property, PropertyAdapter, PropertyOverride, RawProperty } from "./types";
+import { getManualProperties, getOverrides } from "@/lib/cms";
 
 export type { Property, PropertyCard, Operacion } from "./types";
 export { toCard } from "./normalize";
@@ -15,10 +16,41 @@ async function getAdapter(): Promise<PropertyAdapter> {
   return jsonAdapter;
 }
 
-export const getAllProperties = cache(async (): Promise<Property[]> => {
+export type AdminProperty = Property & { oculta: boolean; override: PropertyOverride | null; original: RawProperty };
+
+/** Cartera del CRM + propiedades cargadas en el panel, con los cambios del panel aplicados. Incluye las ocultas (para el admin). */
+export const getAllPropertiesWithHidden = cache(async (): Promise<AdminProperty[]> => {
   const adapter = await getAdapter();
-  const raw = await adapter.getAll();
-  return raw.map(normalize).sort((a, b) => b.orden - a.orden);
+  const [crm, manual, overrides] = await Promise.all([adapter.getAll(), getManualProperties(), getOverrides()]);
+  const raw = [...manual.map((m) => ({ ...m, manual: true })), ...crm];
+  return raw
+    .map((r, i) => {
+      const o = overrides[String(r.id)] ?? null;
+      const merged: RawProperty = o ? applyOverride(r, o) : r;
+      const p = normalize(merged, i);
+      // Las cargadas a mano van primero en "Recientes"
+      if (r.manual) p.orden = 1e12 + (Date.parse(r.creada ?? "") || i);
+      return Object.assign(p, { oculta: !!o?.oculta, override: o, original: r });
+    })
+    .sort((a, b) => b.orden - a.orden);
+});
+
+function applyOverride(r: RawProperty, o: PropertyOverride): RawProperty {
+  const out: RawProperty = { ...r };
+  if (o.destacada !== undefined) out.destacada = o.destacada;
+  if (o.precio !== undefined) out.precio = o.precio;
+  if (o.moneda) out.moneda = o.moneda;
+  if (o.titulo) out.titulo = o.titulo;
+  if (o.descripcion) out.descripcion = o.descripcion;
+  if (o.estado) out.estado = o.estado;
+  if (o.apto_credito !== undefined) out.apto_credito = o.apto_credito;
+  if (o.emprendimiento !== undefined) out.emprendimiento = o.emprendimiento;
+  return out;
+}
+
+/** Propiedades publicadas (sin las ocultas desde el panel). */
+export const getAllProperties = cache(async (): Promise<Property[]> => {
+  return (await getAllPropertiesWithHidden()).filter((p) => !p.oculta);
 });
 
 export async function getPropertyById(id: number) {

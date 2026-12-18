@@ -23,6 +23,10 @@ export interface Filters {
   m2Min: number | null;
   m2Max: number | null;
   features: string[];
+  /** Solo aptas crédito hipotecario */
+  credito: boolean;
+  /** Solo unidades de emprendimientos/desarrollos */
+  emprendimiento: boolean;
   /** bbox "oeste,sur,este,norte" desde "Buscar en esta zona" */
   bbox: [number, number, number, number] | null;
   orden: SortKey;
@@ -40,6 +44,8 @@ export const EMPTY_FILTERS: Filters = {
   m2Min: null,
   m2Max: null,
   features: [],
+  credito: false,
+  emprendimiento: false,
   bbox: null,
   orden: "recientes",
 };
@@ -66,6 +72,8 @@ export function parseFilters(sp: Params, preset?: Partial<Filters>): Filters {
     m2Min: num(sp.get("m2_min")),
     m2Max: num(sp.get("m2_max")),
     features: list(sp.get("caracteristicas")),
+    credito: sp.get("credito") === "1",
+    emprendimiento: sp.get("emprendimiento") === "1",
     bbox: bbox.length === 4 && bbox.every((n) => !Number.isNaN(n)) ? (bbox as Filters["bbox"]) : null,
     orden: (SORTS.find((s) => s.value === sp.get("orden"))?.value ?? "recientes") as SortKey,
   };
@@ -85,12 +93,17 @@ export function filtersToQuery(f: Filters, lockedOperacion?: Operacion | null) {
   if (f.m2Min) q.set("m2_min", String(f.m2Min));
   if (f.m2Max) q.set("m2_max", String(f.m2Max));
   if (f.features.length) q.set("caracteristicas", f.features.join(","));
+  if (f.credito) q.set("credito", "1");
+  if (f.emprendimiento) q.set("emprendimiento", "1");
   if (f.bbox) q.set("zona_mapa", f.bbox.map((n) => n.toFixed(4)).join(","));
   if (f.orden !== "recientes") q.set("orden", f.orden);
   return q.toString();
 }
 
 type Omit1 = keyof Omit<Filters, "orden">;
+
+/** Tolerancia de precio: un tope de USD 200.000 muestra hasta USD 220.000 (y un mínimo de 100.000, desde 90.000). */
+export const PRICE_TOLERANCE = 0.1;
 
 function matches(p: PropertyCard, f: Filters, skip?: Omit1) {
   if (skip !== "operacion" && f.operacion && p.operacion !== f.operacion) return false;
@@ -99,10 +112,13 @@ function matches(p: PropertyCard, f: Filters, skip?: Omit1) {
   if (skip !== "dormitorios" && f.dormitorios && (p.dormitorios ?? 0) < f.dormitorios) return false;
   if (skip !== "banos" && f.banos && (p.banos ?? 0) < f.banos) return false;
   if (skip !== "ambientes" && f.ambientes && (p.ambientes ?? 0) < f.ambientes) return false;
-  if (skip !== "precioMin" && f.precioMin && (p.precio ?? 0) < f.precioMin) return false;
-  if (skip !== "precioMax" && f.precioMax && (p.precio ?? Infinity) > f.precioMax) return false;
+  // Rango de precio ampliado ±10% (pedido de la inmobiliaria: mostrar también lo que está cerca del presupuesto)
+  if (skip !== "precioMin" && f.precioMin && (p.precio ?? 0) < f.precioMin * (1 - PRICE_TOLERANCE)) return false;
+  if (skip !== "precioMax" && f.precioMax && (p.precio ?? Infinity) > f.precioMax * (1 + PRICE_TOLERANCE)) return false;
   if (skip !== "m2Min" && f.m2Min && (p.m2 ?? 0) < f.m2Min) return false;
   if (skip !== "m2Max" && f.m2Max && (p.m2 ?? Infinity) > f.m2Max) return false;
+  if (skip !== "credito" && f.credito && !p.aptoCredito) return false;
+  if (skip !== "emprendimiento" && f.emprendimiento && !p.emprendimiento) return false;
   if (skip !== "features" && f.features.length && !f.features.every((k) => p.features.some((x) => x.key === k))) return false;
   if (skip !== "bbox" && f.bbox) {
     const [w, s, e, n] = f.bbox;
@@ -147,6 +163,8 @@ export function activeFilterCount(f: Filters, lockedOperacion?: Operacion | null
   if (f.ambientes) n++;
   if (f.precioMin || f.precioMax) n++;
   if (f.m2Min || f.m2Max) n++;
+  if (f.credito) n++;
+  if (f.emprendimiento) n++;
   if (f.bbox) n++;
   return n;
 }

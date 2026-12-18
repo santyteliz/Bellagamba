@@ -137,7 +137,7 @@ export function Gallery({
             onClick={() => setOpen(0)}
             className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[13px] font-semibold shadow-lg transition-colors hover:bg-naranja max-md:border max-md:border-ink/10 max-md:shadow-none"
           >
-            <Icon name="grid" size={16} /> Ver las {list.length} {tab === "planos" ? "imágenes" : "fotos"}
+            <Icon name="grid" size={16} /> {list.length === 1 ? (tab === "planos" ? "Ver la imagen" : "Ver la foto") : `Ver las ${list.length} ${tab === "planos" ? "imágenes" : "fotos"}`}
           </button>
         )}
       </div>

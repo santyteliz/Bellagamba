@@ -3,7 +3,9 @@ import { PageHero } from "@/components/ui/PageHero";
 import { Timeline } from "@/components/nosotros/Timeline";
 import { Reveal, RevealLines } from "@/components/ui/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
+import { LeadButton } from "@/components/cta/LeadModal";
 import { Icon, WhatsAppIcon } from "@/components/ui/Icon";
+import { getContent } from "@/lib/cms";
 import { SITE, waLink, yearsSince } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -28,7 +30,8 @@ const VALUES = [
   ["Excelencia", "Cuidamos cada detalle para ofrecer una experiencia exclusiva."],
 ];
 
-export default function Page() {
+export default async function Page() {
+  await getContent(); // datos de contacto editables desde el panel
   return (
     <>
       <PageHero
@@ -117,9 +120,9 @@ export default function Page() {
             <ButtonLink href="/inmobiliaria/contacto" variant="dark" size="lg" arrow>
               Contactanos
             </ButtonLink>
-            <ButtonLink href="/inmobiliaria/tasacion" variant="light" size="lg">
-              Tasar mi propiedad
-            </ButtonLink>
+            <LeadButton kind="tasar" className="inline-flex h-14 items-center rounded-full bg-white px-8 text-[15px] font-semibold text-ink transition-colors hover:bg-naranja">
+              Tasá hoy tu propiedad
+            </LeadButton>
           </div>
         </div>
       </section>

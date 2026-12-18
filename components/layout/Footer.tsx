@@ -11,19 +11,18 @@ const COLS = [
       { label: "Venta", href: "/inmobiliaria/venta" },
       { label: "Alquiler", href: "/inmobiliaria/alquiler" },
       { label: "Temporario", href: "/inmobiliaria/temporario" },
+      { label: "Emprendimientos", href: "/inmobiliaria/venta?emprendimiento=1" },
       { label: "Todas las propiedades", href: "/inmobiliaria/propiedades" },
-      { label: "Emprendimientos", href: "/inmobiliaria/emprendimientos" },
       { label: "Favoritos", href: "/inmobiliaria/favoritos" },
     ],
   },
   {
     title: "Servicios",
     links: [
-      { label: "Tasaciones", href: "/inmobiliaria/tasacion" },
-      { label: "Búsqueda personalizada", href: "/inmobiliaria/busqueda-personalizada" },
+      { label: "Tasá tu propiedad", href: "/inmobiliaria/contacto?asunto=tasacion" },
+      { label: "Créditos hipotecarios", href: "/inmobiliaria/contacto?asunto=credito" },
       { label: "Desarrolladora", href: "/desarrolladora" },
       { label: "Shulbius", href: "/desarrolladora/shulbius" },
-      { label: "Portal de clientes", href: "/portal-clientes" },
     ],
   },
   {

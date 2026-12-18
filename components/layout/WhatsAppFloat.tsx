@@ -24,11 +24,8 @@ export function WhatsAppMessage({ message }: { message: string }) {
 }
 
 const BY_PATH: [RegExp, string][] = [
-  [/tasacion/, "Hola Bellagamba! Quiero tasar mi propiedad."],
-  [/busqueda-personalizada/, "Hola Bellagamba! Estoy buscando una propiedad y me gustaría que me ayuden."],
   [/alquiler|temporario/, "Hola Bellagamba! Estoy buscando una propiedad en alquiler."],
-  [/emprendimientos|desarrolladora/, "Hola Bellagamba! Quiero información sobre sus desarrollos."],
-  [/portal-clientes/, "Hola Bellagamba! Necesito ayuda con el Portal de clientes."],
+  [/desarrolladora/, "Hola Bellagamba! Quiero información sobre sus desarrollos."],
   [/venta|propiedades/, "Hola Bellagamba! Estoy buscando una propiedad en venta."],
 ];
 

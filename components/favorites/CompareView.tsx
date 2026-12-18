@@ -1,7 +1,6 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import clsx from "clsx";
 import { useEffect, useState } from "react";
 import type { PropertyCard as Card } from "@/lib/properties/types";
 import { compareStore, favoritesStore, COMPARE_MAX } from "@/lib/store";
@@ -10,18 +9,18 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Icon, WhatsAppIcon } from "@/components/ui/Icon";
 import { SITE, waLink } from "@/lib/site";
 
-type Row = { label: string; get: (p: Card) => string | number | null | undefined; best?: "min" | "max"; num?: (p: Card) => number | null };
+type Row = { label: string; get: (p: Card) => string | number | null | undefined };
 
 const ROWS: Row[] = [
-  { label: "Precio", get: (p) => formatPrice(p.precio, p.moneda), best: "min", num: (p) => p.precio },
-  { label: "USD / m²", get: (p) => (p.precio && p.m2 ? `USD ${Math.round(p.precio / p.m2).toLocaleString("es-AR")}` : null), best: "min", num: (p) => (p.precio && p.m2 ? p.precio / p.m2 : null) },
-  { label: "Tipo", get: (p) => p.tipo },
+  { label: "Tipo de propiedad", get: (p) => p.tipo },
+  { label: "Precio", get: (p) => formatPrice(p.precio, p.moneda) },
   { label: "Barrio", get: (p) => `${p.barrio}, ${p.localidad}` },
-  { label: "Superficie", get: (p) => formatM2(p.m2), best: "max", num: (p) => p.m2 },
-  { label: "Sup. cubierta", get: (p) => formatM2(p.m2_cubiertos), best: "max", num: (p) => p.m2_cubiertos },
-  { label: "Ambientes", get: (p) => p.ambientes, best: "max", num: (p) => p.ambientes },
-  { label: "Dormitorios", get: (p) => p.dormitorios, best: "max", num: (p) => p.dormitorios },
-  { label: "Baños", get: (p) => p.banos, best: "max", num: (p) => p.banos },
+  { label: "Superficie", get: (p) => formatM2(p.m2) },
+  { label: "Sup. cubierta", get: (p) => formatM2(p.m2_cubiertos) },
+  { label: "Ambientes", get: (p) => p.ambientes },
+  { label: "Dormitorios", get: (p) => p.dormitorios },
+  { label: "Baños", get: (p) => p.banos },
+  { label: "Apto crédito", get: (p) => (p.aptoCredito ? "Sí" : null) },
   { label: "Estado", get: (p) => (p.estado === "reservada" ? "Reservada" : "Disponible") },
 ];
 
@@ -84,8 +83,6 @@ export function CompareView({ cards }: { cards: Card[] }) {
             </thead>
             <tbody>
               {ROWS.map((r) => {
-                const nums = r.num ? list.map((p) => r.num!(p)).filter((n): n is number => n != null) : [];
-                const best = r.best && nums.length > 1 ? (r.best === "min" ? Math.min(...nums) : Math.max(...nums)) : null;
                 return (
                   <tr key={r.label}>
                     <th scope="row" className="border-b border-ink/10 py-4 text-[13px] font-semibold text-gris-text">
@@ -93,11 +90,9 @@ export function CompareView({ cards }: { cards: Card[] }) {
                     </th>
                     {list.map((p) => {
                       const v = r.get(p);
-                      const isBest = best != null && r.num?.(p) === best;
                       return (
-                        <td key={p.id} className={clsx("border-b border-ink/10 py-4 text-[15px]", isBest && "font-semibold")}>
+                        <td key={p.id} className="border-b border-ink/10 py-4 text-[15px]">
                           {v ?? <span className="text-gris">—</span>}
-                          {isBest && <span className="ml-2 rounded-full bg-naranja px-2 py-0.5 text-[10px] font-bold uppercase text-ink">Mejor</span>}
                         </td>
                       );
                     })}

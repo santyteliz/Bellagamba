@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHero } from "@/components/ui/PageHero";
+import { getContent } from "@/lib/cms";
 import { ContactSection } from "@/components/home/Sections";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { ContactFormWithParams } from "@/components/forms/ContactFormWithParams";
 
-export const metadata: Metadata = {
-  title: "Contacto",
-  description: "Gaspar Campos 596, Vicente López. Tel. 4797-5880 · WhatsApp +54 9 11 3479-8081 · info@bellagamba.com. Lunes a viernes 9:30 a 18:30, sábados 9:30 a 13:00.",
-  alternates: { canonical: "/inmobiliaria/contacto" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { contacto: k } = await getContent();
+  return {
+    title: "Contacto",
+    description: `${k.direccion}, ${k.ciudad}. Tel. ${k.telefono} · WhatsApp ${k.whatsappDisplay} · ${k.email}. ${k.horarios.map((h) => `${h.dias} ${h.hora}`).join(", ")}.`,
+    alternates: { canonical: "/inmobiliaria/contacto" },
+  };
+}
 
-export default function Page() {
+export default async function Page() {
+  await getContent();
   return (
     <>
       <PageHero

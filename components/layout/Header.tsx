@@ -8,9 +8,11 @@ import { Logo } from "@/components/ui/Logo";
 import { Icon } from "@/components/ui/Icon";
 import { NAV, SITE } from "@/lib/site";
 import { favoritesStore, compareStore } from "@/lib/store";
+import { openLead } from "@/components/cta/LeadModal";
+import { useContent } from "@/components/cms/ContentProvider";
 
 /** Rutas con hero oscuro a sangre: header transparente con texto blanco hasta scrollear */
-const DARK_HERO = [/^\/inmobiliaria\/?$/, /^\/desarrolladora/, /^\/inmobiliaria\/nosotros$/, /^\/inmobiliaria\/emprendimientos$/];
+const DARK_HERO = [/^\/inmobiliaria\/?$/, /^\/desarrolladora/, /^\/inmobiliaria\/nosotros$/];
 
 export function Header() {
   const pathname = usePathname();
@@ -19,6 +21,7 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const favs = favoritesStore.use();
   const compare = compareStore.use();
+  const { ctas } = useContent();
   const darkHero = DARK_HERO.some((r) => r.test(pathname));
   const isDesarrolladora = pathname.startsWith("/desarrolladora");
 
@@ -128,15 +131,16 @@ export function Header() {
               </motion.span>
               <Icon name="heart" size={16} className={favs.length ? "fill-naranja text-naranja" : ""} />
             </Link>
-            <Link
-              href="/portal-clientes"
+            <button
+              type="button"
+              onClick={() => openLead("tasar")}
               className={clsx(
                 "hidden h-10 items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors md:inline-flex",
                 light || onDark || open ? "bg-white text-ink hover:bg-naranja" : "bg-ink text-white hover:bg-naranja hover:text-ink"
               )}
             >
-              <Icon name="user" size={16} /> Portal de clientes
-            </Link>
+              <Icon name="coin" size={16} /> {ctas.tasar.boton}
+            </button>
             <button
               type="button"
               onClick={() => setOpen((o) => !o)}
@@ -159,7 +163,8 @@ export function Header() {
 }
 
 function MobileMenu({ favs }: { favs: number }) {
-  const items = [...NAV, { label: "Favoritos", href: "/inmobiliaria/favoritos" }, { label: "Desarrolladora", href: "/desarrolladora" }];
+  const items = [...NAV, { label: "Favoritos", href: "/inmobiliaria/favoritos" }];
+  const { ctas } = useContent();
   return (
     <motion.div
       id="mobile-menu"
@@ -206,9 +211,12 @@ function MobileMenu({ favs }: { favs: number }) {
           <p>{SITE.address.street}, {SITE.address.city}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <Link href="/portal-clientes" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 font-semibold text-ink">
-            <Icon name="user" size={16} /> Portal de clientes
-          </Link>
+          <button type="button" onClick={() => openLead("buscar")} className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 font-semibold text-ink">
+            <Icon name="search" size={16} /> {ctas.buscar.boton}
+          </button>
+          <button type="button" onClick={() => openLead("tasar")} className="inline-flex h-12 items-center gap-2 rounded-full bg-naranja px-5 font-semibold text-ink">
+            <Icon name="coin" size={16} /> {ctas.tasar.boton}
+          </button>
           <a href={SITE.social.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="grid size-12 place-items-center rounded-full border border-white/20">
             <Icon name="instagram" size={18} />
           </a>

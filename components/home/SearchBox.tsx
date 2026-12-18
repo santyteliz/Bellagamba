@@ -6,45 +6,49 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@/components/ui/Icon";
 import { track } from "@/lib/analytics";
-import type { Operacion } from "@/lib/properties/types";
 
 export interface Facet {
   name: string;
-  count: number;
 }
 
-const OPS: { value: Operacion; label: string }[] = [
-  { value: "venta", label: "Venta" },
+type Op = "venta" | "alquiler" | "emprendimientos";
+/** Emprendimientos = filtro dentro de Venta (/inmobiliaria/venta?emprendimiento=1) */
+const OPS: { value: Op; label: string }[] = [
+  { value: "venta", label: "Compra" },
   { value: "alquiler", label: "Alquiler" },
-  { value: "temporario", label: "Temporario" },
+  { value: "emprendimientos", label: "Emprendimientos" },
 ];
-const PRECIOS = [100000, 150000, 200000, 300000, 400000, 500000, 750000, 1000000, 1500000];
-const AMB = ["1", "2", "3", "4", "5"];
+const PRECIOS_VENTA = [50000, 100000, 150000, 200000, 300000, 400000, 500000, 750000, 1000000, 1500000, 2000000];
+const PRECIOS_ALQ = [300, 500, 750, 1000, 1500, 2000, 3000, 5000];
 
 interface State {
-  op: Operacion;
+  op: Op;
   tipo: string;
   zona: string;
-  amb: string;
-  precio: string;
+  desde: string;
+  hasta: string;
 }
 
 function useSearch() {
   const router = useRouter();
-  const [s, setS] = useState<State>({ op: "venta", tipo: "", zona: "", amb: "", precio: "" });
+  const [s, setS] = useState<State>({ op: "venta", tipo: "", zona: "", desde: "", hasta: "" });
   const go = () => {
     const q = new URLSearchParams();
     if (s.tipo) q.set("tipo", s.tipo);
     if (s.zona) q.set("barrio", s.zona);
-    if (s.amb) q.set("ambientes", s.amb);
-    if (s.precio) q.set("precio_max", s.precio);
+    let [a, b] = [s.desde, s.hasta].map((x) => (x ? Number(x) : 0));
+    if (a && b && a > b) [a, b] = [b, a];
+    if (a) q.set("precio_min", String(a));
+    if (b) q.set("precio_max", String(b));
+    if (s.op === "emprendimientos") q.set("emprendimiento", "1");
     track("search", { operacion: s.op, tipo: s.tipo, zona: s.zona });
-    router.push(`/inmobiliaria/${s.op}${q.toString() ? `?${q}` : ""}`);
+    const path = s.op === "alquiler" ? "alquiler" : "venta";
+    router.push(`/inmobiliaria/${path}${q.toString() ? `?${q}` : ""}`);
   };
   return { s, setS, go };
 }
 
-function OpToggle({ value, onChange, dark }: { value: Operacion; onChange: (o: Operacion) => void; dark?: boolean }) {
+function OpToggle({ value, onChange, dark }: { value: Op; onChange: (o: Op) => void; dark?: boolean }) {
   const id = useId();
   return (
     <div role="radiogroup" aria-label="Operación" className={clsx("inline-flex rounded-full p-1", dark ? "bg-white/15 backdrop-blur-md" : "bg-crema")}>
@@ -56,7 +60,7 @@ function OpToggle({ value, onChange, dark }: { value: Operacion; onChange: (o: O
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            "relative h-10 rounded-full px-5 text-sm font-semibold transition-colors duration-300",
+            "relative h-10 rounded-full px-4 text-sm font-semibold transition-colors duration-300 sm:px-5",
             value === o.value ? "text-ink" : dark ? "text-white/90 hover:text-white" : "text-ink/70 hover:text-ink"
           )}
         >
@@ -68,7 +72,7 @@ function OpToggle({ value, onChange, dark }: { value: Operacion; onChange: (o: O
   );
 }
 
-/** Autocompletar de zonas con contador (combobox accesible) */
+/** Autocompletar de zonas (combobox accesible) */
 function ZonaCombo({ zonas, value, onChange, className }: { zonas: Facet[]; value: string; onChange: (v: string) => void; className?: string }) {
   const [q, setQ] = useState(value);
   const [open, setOpen] = useState(false);
@@ -143,7 +147,6 @@ function ZonaCombo({ zonas, value, onChange, className }: { zonas: Facet[]; valu
                 <span className="flex items-center gap-2">
                   <Icon name="pin" size={16} className="text-gris" /> {z.name}
                 </span>
-                <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs font-semibold tabular-nums text-gris-text">{z.count}</span>
               </li>
             ))}
           </motion.ul>
@@ -164,8 +167,27 @@ function Field({ label, children, className }: { label: string; children: React.
 
 const selectCls = "mt-1 w-full appearance-none truncate bg-transparent pr-5 text-[15px] font-medium text-ink outline-none";
 
+function PriceField({ label, value, options, onChange, className, empty }: { label: string; value: string; options: number[]; onChange: (v: string) => void; className?: string; empty: string }) {
+  return (
+    <Field label={label} className={className}>
+      <span className="relative block">
+        <select value={value} onChange={(e) => onChange(e.target.value)} className={selectCls}>
+          <option value="">{empty}</option>
+          {options.map((p) => (
+            <option key={p} value={p}>
+              USD {p.toLocaleString("es-AR")}
+            </option>
+          ))}
+        </select>
+        <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-gris" />
+      </span>
+    </Field>
+  );
+}
+
 function Fields({ s, setS, zonas, tipos, stacked }: { s: State; setS: React.Dispatch<React.SetStateAction<State>>; zonas: Facet[]; tipos: Facet[]; stacked?: boolean }) {
   const wrap = stacked ? "rounded-2xl border border-ink/10 bg-white px-4 py-3" : "min-w-0 flex-1 px-5 py-3";
+  const precios = s.op === "alquiler" ? PRECIOS_ALQ : PRECIOS_VENTA;
   return (
     <>
       <Field label="Tipo" className={wrap}>
@@ -174,7 +196,7 @@ function Fields({ s, setS, zonas, tipos, stacked }: { s: State; setS: React.Disp
             <option value="">Todos</option>
             {tipos.map((t) => (
               <option key={t.name} value={t.name}>
-                {t.name} ({t.count})
+                {t.name}
               </option>
             ))}
           </select>
@@ -184,33 +206,9 @@ function Fields({ s, setS, zonas, tipos, stacked }: { s: State; setS: React.Disp
       {!stacked && <span className="my-3 w-px bg-ink/10" aria-hidden="true" />}
       <ZonaCombo zonas={zonas} value={s.zona} onChange={(z) => setS((x) => ({ ...x, zona: z }))} className={clsx(wrap, !stacked && "flex-[1.4]")} />
       {!stacked && <span className="my-3 w-px bg-ink/10" aria-hidden="true" />}
-      <Field label="Ambientes" className={wrap}>
-        <span className="relative block">
-          <select value={s.amb} onChange={(e) => setS((x) => ({ ...x, amb: e.target.value }))} className={selectCls}>
-            <option value="">Indistinto</option>
-            {AMB.map((a) => (
-              <option key={a} value={a}>
-                {a === "5" ? "5 o más" : `${a} o más`}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-gris" />
-        </span>
-      </Field>
+      <PriceField label="Precio desde" value={s.desde} options={precios} onChange={(v) => setS((x) => ({ ...x, desde: v }))} className={wrap} empty="Sin mínimo" />
       {!stacked && <span className="my-3 w-px bg-ink/10" aria-hidden="true" />}
-      <Field label="Precio máx." className={wrap}>
-        <span className="relative block">
-          <select value={s.precio} onChange={(e) => setS((x) => ({ ...x, precio: e.target.value }))} className={selectCls}>
-            <option value="">Sin límite</option>
-            {PRECIOS.map((p) => (
-              <option key={p} value={p}>
-                USD {p.toLocaleString("es-AR")}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-gris" />
-        </span>
-      </Field>
+      <PriceField label="Precio hasta" value={s.hasta} options={precios} onChange={(v) => setS((x) => ({ ...x, hasta: v }))} className={wrap} empty="Sin máximo" />
     </>
   );
 }
@@ -253,7 +251,7 @@ export function SearchBox({ zonas, tipos }: { zonas: Facet[]; tipos: Facet[] }) 
           <Icon name="search" size={20} className="text-gris" />
           <span className="flex-1">
             <span className="block text-[15px] font-semibold">¿Qué estás buscando?</span>
-            <span className="block text-[12px] text-gris-text">Tipo · Zona · Ambientes · Precio</span>
+            <span className="block text-[12px] text-gris-text">Tipo · Zona · Precio desde / hasta</span>
           </span>
           <span className="grid size-12 place-items-center rounded-full bg-naranja text-ink">
             <Icon name="sliders" size={18} />

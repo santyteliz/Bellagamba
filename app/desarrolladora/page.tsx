@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { ShulbiusMark } from "@/components/ui/Logo";
 import { ContactForm } from "@/components/forms/ContactForm";
 import { Marquee } from "@/components/ui/Marquee";
+import { getContent } from "@/lib/cms";
 import { SITE, yearsSince } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 const li = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export default async function Page() {
+  await getContent(); // datos de contacto editables desde el panel
   const hrefs = await devHrefs();
   return (
     <div className="on-dark bg-ink text-white">

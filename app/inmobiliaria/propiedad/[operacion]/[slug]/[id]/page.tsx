@@ -6,13 +6,13 @@ import { getAllProperties, getPropertyById, getSimilar } from "@/lib/properties"
 import { formatM2, formatPrice } from "@/lib/format";
 import { OPERACION_LABEL } from "@/lib/properties/filters";
 import { SITE } from "@/lib/site";
+import { getContent } from "@/lib/cms";
 import { Icon } from "@/components/ui/Icon";
 import { Gallery } from "@/components/ficha/Gallery";
 import { FichaActions } from "@/components/ficha/FichaActions";
 import { PricePanel, MobileStickyBar } from "@/components/ficha/PricePanel";
 import { ContactPanel } from "@/components/ficha/ContactPanel";
 import { Description } from "@/components/ficha/Description";
-import { MortgageCalculator } from "@/components/ficha/MortgageCalculator";
 import { ViewTracker } from "@/components/ficha/ViewTracker";
 import { Unavailable } from "@/components/ficha/Unavailable";
 import { LazyMap } from "@/components/map/LazyMap";
@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function FichaPage({ params }: { params: Params }) {
   const { operacion, slug, id } = await params;
-  const p = await getPropertyById(Number(id));
+  const [p] = await Promise.all([getPropertyById(Number(id)), getContent()]);
 
   if (!p) {
     const all = await getAllProperties();
@@ -83,7 +83,7 @@ export default async function FichaPage({ params }: { params: Params }) {
     name: p.titulo,
     description: p.parrafos.join(" ").slice(0, 500),
     url: `${SITE.url}${p.href}`,
-    image: p.fotos.slice(0, 6).map((f) => `${SITE.url}${f}`),
+    image: p.fotos.slice(0, 6).map((f) => (f.startsWith("http") ? f : `${SITE.url}${f}`)),
     datePosted: undefined,
     offers: { "@type": "Offer", price: p.precio ?? undefined, priceCurrency: p.moneda, availability: p.estado === "reservada" ? "https://schema.org/LimitedAvailability" : "https://schema.org/InStock", businessFunction: p.operacion === "venta" ? "http://purl.org/goodrelations/v1#Sell" : "http://purl.org/goodrelations/v1#LeaseOut" },
     about: {
@@ -95,7 +95,7 @@ export default async function FichaPage({ params }: { params: Params }) {
       address: { "@type": "PostalAddress", streetAddress: p.direccion, addressLocality: p.barrio, addressRegion: p.localidad, addressCountry: "AR" },
       geo: p.lat_aprox ? { "@type": "GeoCoordinates", latitude: p.lat_aprox, longitude: p.lng_aprox } : undefined,
     },
-    provider: { "@type": "RealEstateAgent", name: SITE.legalName, telephone: "+54 11 4797-5880", url: SITE.url },
+    provider: { "@type": "RealEstateAgent", name: SITE.legalName, telephone: SITE.phoneHref.replace("tel:", ""), url: SITE.url },
   };
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -224,29 +224,24 @@ export default async function FichaPage({ params }: { params: Params }) {
               </section>
             )}
 
-            {p.aptoCredito && p.precio && (
-              <div className="mt-14">
-                <MortgageCalculator precio={p.precio} moneda={p.moneda} />
-              </div>
-            )}
-
-            {/* Ubicación aproximada */}
+            {/* Ubicación: punto exacto en el mapa; la altura del texto va redondeada ("al 2200") */}
             {p.lat_aprox && p.lng_aprox && (
               <section aria-labelledby="ubic-t" className="mt-14">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <h2 id="ubic-t" className="text-h3 font-light">
                     Ubicación
                   </h2>
-                  <p className="text-[13px] text-gris-text">Zona aproximada para resguardar la privacidad del propietario.</p>
                 </div>
                 <LazyMap
-                  circle={{ lat: p.lat_aprox, lng: p.lng_aprox, radius: 320 }}
-                  zoom={14.5}
-                  ariaLabel={`Mapa de la zona de ${p.barrio}`}
+                  markers={[{ id: p.id, lat: p.lat_aprox, lng: p.lng_aprox, label: p.tipo, title: p.titulo, variant: "office" }]}
+                  fit={false}
+                  center={[p.lng_aprox, p.lat_aprox]}
+                  zoom={15.5}
+                  ariaLabel={`Mapa de la ubicación en ${p.barrio}`}
                   className="mt-6 aspect-[4/3] rounded-[var(--radius-card)] sm:aspect-[16/9]"
                 />
                 <p className="mt-3 text-sm text-gris-text">
-                  {p.barrio}, {p.localidad}
+                  {p.direccion} · {p.barrio}, {p.localidad}
                 </p>
               </section>
             )}

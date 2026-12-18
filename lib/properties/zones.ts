@@ -15,7 +15,6 @@ export function buildZones(all: Property[]) {
     const pick = props.find((p) => p.destacada) ?? props[0];
     return {
       name: z.name,
-      count: props.length,
       href: `/inmobiliaria/propiedades?barrio=${z.barrios.map(encodeURIComponent).join(",")}`,
       img: pick?.foto_portada ?? "/propiedades/14338622/02.jpg",
       blur: pick ? pick.blur[pick.foto_portada] : undefined,

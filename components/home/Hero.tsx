@@ -1,21 +1,17 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { Icon } from "@/components/ui/Icon";
 import { SearchBox, type Facet } from "./SearchBox";
 
 export interface HeroSlide {
   src: string;
+  alt: string;
   blur?: string;
-  caption: string;
-  price: string;
-  href: string;
 }
 
-/** Hero full-screen: Ken Burns + crossfade entre 3 fotos reales, titular con reveal por líneas y buscador protagonista. */
-export function Hero({ slides, zonas, tipos }: { slides: HeroSlide[]; zonas: Facet[]; tipos: Facet[] }) {
+/** Hero full-screen: Ken Burns + crossfade entre las fotos de portada (editables desde el panel), titular con reveal por líneas y buscador protagonista. */
+export function Hero({ slides, zonas, tipos, eyebrow, linea1, linea2 }: { slides: HeroSlide[]; zonas: Facet[]; tipos: Facet[]; eyebrow: string; linea1: string; linea2: string }) {
   const [i, setI] = useState(0);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -24,21 +20,20 @@ export function Hero({ slides, zonas, tipos }: { slides: HeroSlide[]; zonas: Fac
     const t = setInterval(() => setI((x) => (x + 1) % slides.length), 6500);
     return () => clearInterval(t);
   }, [slides.length]);
-  const cur = slides[i];
 
   return (
     <section aria-label="Portada" className="on-dark relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden bg-ink text-white">
       <div className="absolute inset-0 -z-10">
         {slides.map((s, k) => (
           <div
-            key={s.src}
+            key={`${s.src}-${k}`}
             className={clsx("absolute inset-0 transition-opacity duration-[1600ms] ease-in-out", k === i ? "opacity-100" : "opacity-0")}
             aria-hidden={k !== i}
           >
             {(k === 0 || loaded) && (
               <Image
                 src={s.src}
-                alt={k === 0 ? s.caption : ""}
+                alt={k === 0 ? s.alt : ""}
                 fill
                 priority={k === 0}
                 fetchPriority={k === 0 ? "high" : undefined}
@@ -57,17 +52,14 @@ export function Hero({ slides, zonas, tipos }: { slides: HeroSlide[]; zonas: Fac
 
       <div className="container-x pb-24 pt-28 sm:pb-12 sm:pt-36 lg:pb-14">
         <p className="eyebrow mb-6 flex items-center gap-3 text-white/85">
-          <span className="h-px w-10 bg-naranja" /> Zona Norte desde 1990
+          <span className="h-px w-10 bg-naranja" /> {eyebrow}
         </p>
         <h1 className="hero-title max-w-5xl text-display font-light text-balance">
           <span className="rl" style={{ "--i": 0 } as React.CSSProperties}>
-            <span>Encontrá ese inmueble</span>
+            <span>{linea1}</span>
           </span>
           <span className="rl" style={{ "--i": 1 } as React.CSSProperties}>
-            <span className="text-naranja">que cumple con todo</span>
-          </span>
-          <span className="rl" style={{ "--i": 2 } as React.CSSProperties}>
-            <span className="text-naranja">eso que querés.</span>
+            <span className="text-naranja">{linea2}</span>
           </span>
         </h1>
 
@@ -75,24 +67,15 @@ export function Hero({ slides, zonas, tipos }: { slides: HeroSlide[]; zonas: Fac
           <div className="hero-fade max-w-5xl" style={{ "--d": "500ms" } as React.CSSProperties}>
             <SearchBox zonas={zonas} tipos={tipos} />
           </div>
-          <Link
-            href={cur.href}
-            className="hero-fade group hidden max-w-xs items-center gap-4 rounded-2xl bg-white/10 p-3 pr-5 backdrop-blur-md transition-colors hover:bg-white/20 lg:flex"
-            style={{ "--d": "700ms" } as React.CSSProperties}
-          >
-            <span className="relative flex gap-1" aria-hidden="true">
+          {slides.length > 1 && (
+            <div className="hero-fade hidden items-center gap-1.5 lg:flex" style={{ "--d": "700ms" } as React.CSSProperties} aria-hidden="true">
               {slides.map((s, k) => (
-                <span key={s.src} className="h-8 w-1 overflow-hidden rounded-full bg-white/25">
-                  <span className={clsx("block w-full bg-naranja", k === i ? "h-full transition-[height] duration-[6500ms] ease-linear" : k < i ? "h-full" : "h-0")} />
+                <span key={`${s.src}-${k}`} className="h-1 w-10 overflow-hidden rounded-full bg-white/25">
+                  <span className={clsx("block h-full bg-naranja", k === i ? "w-full transition-[width] duration-[6500ms] ease-linear" : k < i ? "w-full" : "w-0")} />
                 </span>
               ))}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[13px] text-white/75">{cur.caption}</span>
-              <span className="block font-semibold">{cur.price}</span>
-            </span>
-            <Icon name="arrow-up-right" size={18} className="shrink-0 transition-transform group-hover:rotate-45" />
-          </Link>
+            </div>
+          )}
         </div>
       </div>
 

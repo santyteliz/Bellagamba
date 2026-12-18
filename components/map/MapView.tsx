@@ -38,6 +38,7 @@ export default function MapView({
   onMarkerHover,
   onMarkerClick,
   onMoveEnd,
+  onMapClick,
   fit = true,
   interactive = true,
   className,
@@ -51,6 +52,7 @@ export default function MapView({
   onMarkerHover?: (id: number | string | null) => void;
   onMarkerClick?: (m: MapMarker) => void;
   onMoveEnd?: (bbox: [number, number, number, number], byUser: boolean) => void;
+  onMapClick?: (lat: number, lng: number) => void;
   fit?: boolean;
   interactive?: boolean;
   className?: string;
@@ -61,8 +63,8 @@ export default function MapView({
   const markerRefs = useRef<Map<string, { m: Marker; node: HTMLElement; inner: HTMLElement }>>(new Map());
   const userMoved = useRef(false);
   const [ready, setReady] = useState(false);
-  const cbs = useRef({ onMarkerHover, onMarkerClick, onMoveEnd });
-  cbs.current = { onMarkerHover, onMarkerClick, onMoveEnd };
+  const cbs = useRef({ onMarkerHover, onMarkerClick, onMoveEnd, onMapClick });
+  cbs.current = { onMarkerHover, onMarkerClick, onMoveEnd, onMapClick };
 
   useEffect(() => {
     let disposed = false;
@@ -90,6 +92,7 @@ export default function MapView({
       m.on("zoomstart", (e: unknown) => {
         if ((e as unknown as { originalEvent?: Event }).originalEvent) userMoved.current = true;
       });
+      m.on("click", (e) => cbs.current.onMapClick?.(e.lngLat.lat, e.lngLat.lng));
       m.on("moveend", () => {
         const b = m.getBounds();
         cbs.current.onMoveEnd?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], userMoved.current);

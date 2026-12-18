@@ -7,6 +7,7 @@ import type { PropertyCard as Card } from "@/lib/properties/types";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { Icon } from "@/components/ui/Icon";
 import { RevealLines } from "@/components/ui/Reveal";
+import { openLead } from "@/components/cta/LeadModal";
 
 type Tab = "todas" | "venta" | "alquiler";
 
@@ -97,9 +98,9 @@ export function FeaturedCarousel({ items }: { items: Card[] }) {
           <div className="rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-white/60 px-6 py-16 text-center">
             <p className="text-h3 font-light">Pronto vas a ver alquileres destacados acá.</p>
             <p className="mx-auto mt-3 max-w-md text-gris-text">Mientras tanto, contanos qué buscás y te avisamos apenas ingrese algo para vos.</p>
-            <Link href="/inmobiliaria/busqueda-personalizada" className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-naranja px-6 text-sm font-semibold text-ink hover:bg-ink hover:text-white">
-              Búsqueda personalizada <Icon name="arrow" size={16} />
-            </Link>
+            <button type="button" onClick={() => openLead("buscar")} className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-naranja px-6 text-sm font-semibold text-ink hover:bg-ink hover:text-white">
+              Encontrá tu propiedad <Icon name="arrow" size={16} />
+            </button>
           </div>
         </div>
       ) : (

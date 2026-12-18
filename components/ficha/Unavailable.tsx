@@ -1,6 +1,7 @@
 import type { PropertyCard as Card } from "@/lib/properties/types";
 import { PropertyGrid } from "@/components/property/PropertyGrid";
 import { ButtonLink } from "@/components/ui/Button";
+import { LeadButton } from "@/components/cta/LeadModal";
 import { WhatsAppIcon } from "@/components/ui/Icon";
 import { waLink } from "@/lib/site";
 
@@ -21,9 +22,9 @@ export function Unavailable({ similares, id, hideIntro }: { similares: Card[]; i
           <ButtonLink href="/inmobiliaria/propiedades" arrow>
             Ver todas las propiedades
           </ButtonLink>
-          <ButtonLink href="/inmobiliaria/busqueda-personalizada" variant="outline">
-            Búsqueda personalizada
-          </ButtonLink>
+          <LeadButton kind="buscar" className="inline-flex h-12 items-center rounded-full border border-ink/20 px-6 text-sm font-semibold transition-colors hover:border-ink hover:bg-ink hover:text-white">
+            Que me busquen una propiedad
+          </LeadButton>
           <ButtonLink href={waLink(`Hola Bellagamba! Me pasaron la propiedad ${id ?? ""} pero figura como no disponible. ¿Tienen algo similar?`)} variant="whatsapp" icon={<WhatsAppIcon size={18} />}>
             Consultar por WhatsApp
           </ButtonLink>

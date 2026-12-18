@@ -15,9 +15,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/inmobiliaria/alquiler", 0.7],
     ["/inmobiliaria/temporario", 0.5],
     ["/inmobiliaria/propiedades", 0.9],
-    ["/inmobiliaria/emprendimientos", 0.7],
-    ["/inmobiliaria/busqueda-personalizada", 0.7],
-    ["/inmobiliaria/tasacion", 0.8],
     ["/inmobiliaria/nosotros", 0.6],
     ["/inmobiliaria/contacto", 0.7],
     ["/desarrolladora", 0.7],
@@ -32,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "daily" as const,
       priority: p.destacada ? 0.9 : 0.8,
-      images: p.fotos.slice(0, 5).map((f) => `${SITE.url}${f}`),
+      images: p.fotos.slice(0, 5).map((f) => (f.startsWith("http") ? f : `${SITE.url}${f}`)),
     })),
   ];
 }

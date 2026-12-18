@@ -1,5 +1,6 @@
 import blurMap from "@/data/blur.json";
 import type { Feature, Operacion, Property, PropertyCard, RawProperty } from "./types";
+import { roundAddress } from "@/lib/format";
 
 const BLUR = blurMap as Record<string, string>;
 
@@ -76,13 +77,19 @@ const PLANOS_DETECTADOS: Record<number, string[]> = {
   12042203: ["06.jpg", "20.jpg"],
 };
 
+/** Unidades de desarrollos (Shulbius Kite, Roca 549). Con Hunter se usa `development`; el panel también lo puede marcar. */
+const EMPRENDIMIENTO_IDS = new Set([13113629, 12042203]);
+
 export function normalize(raw: RawProperty, index: number): Property {
   const planosExtra = (PLANOS_DETECTADOS[raw.id] ?? []).map((f) => `/propiedades/${raw.id}/${f}`);
   const p: RawProperty = planosExtra.length ? { ...raw, fotos: raw.fotos.filter((f) => !planosExtra.includes(f)), planos: [...(raw.planos ?? []), ...planosExtra] } : raw;
   const operacion = normalizeOperacion(p.operacion);
   const zona = p.barrio.replace(/\s+Mitre\/Este$/i, "").trim();
   const text = `${p.titulo_original || ""} ${p.descripcion}`;
-  const features = deriveFeatures(p);
+  let features = deriveFeatures(p);
+  // "Apto crédito" fijado desde el panel pisa lo detectado en el texto
+  if (p.apto_credito === true && !features.some((f) => f.key === "apto-credito")) features = [...features, { key: "apto-credito", label: "Apto crédito" }];
+  if (p.apto_credito === false) features = features.filter((f) => f.key !== "apto-credito");
   const m2_totales = p.m2_totales && p.m2_totales > 0 ? p.m2_totales : null;
   const m2_cubiertos = p.m2_cubiertos && p.m2_cubiertos > 0 ? p.m2_cubiertos : null;
   const blur: Record<string, string> = {};
@@ -90,15 +97,18 @@ export function normalize(raw: RawProperty, index: number): Property {
   return {
     ...p,
     operacion,
+    direccion: roundAddress(p.direccion),
     zona,
     m2_totales,
     m2_cubiertos,
     m2: m2_totales ?? m2_cubiertos,
     orientacion: p.orientacion && ORIENTACIONES.test(p.orientacion.trim()) ? p.orientacion.trim() : null,
-    estado: /propiedad reservada|\breservad[oa]\b/i.test(text) ? "reservada" : "disponible",
+    estado: p.estado ?? (/propiedad reservada|\breservad[oa]\b/i.test(text) ? "reservada" : "disponible"),
     features,
     aptoCredito: features.some((f) => f.key === "apto-credito"),
     aEstrenar: features.some((f) => f.key === "a-estrenar"),
+    emprendimiento: p.emprendimiento ?? (EMPRENDIMIENTO_IDS.has(p.id) || /\bemprendimiento\b|\ben pozo\b/i.test(text)),
+    manual: !!p.manual,
     parrafos: toParagraphs(p.descripcion || ""),
     href: propertyHref({ operacion, slug: p.slug, id: p.id }),
     blur,
@@ -137,6 +147,7 @@ export function toCard(p: Property): PropertyCard {
     features: p.features,
     aptoCredito: p.aptoCredito,
     aEstrenar: p.aEstrenar,
+    emprendimiento: p.emprendimiento,
     href: p.href,
     lat_aprox: p.lat_aprox,
     lng_aprox: p.lng_aprox,

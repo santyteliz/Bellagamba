@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
+import { getContent } from "@/lib/cms";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -23,7 +24,8 @@ const SECTIONS: [string, string[]][] = [
   ["Conservación y seguridad", ["Conservamos los datos el tiempo necesario para la finalidad para la que fueron recolectados y aplicamos medidas razonables de seguridad para protegerlos."]],
 ];
 
-export default function Page() {
+export default async function Page() {
+  await getContent(); // datos de contacto editables desde el panel
   return (
     <>
       <PageHero eyebrow="Legal" crumbs={[{ label: "Inicio", href: "/inmobiliaria" }, { label: "Política de privacidad" }]} lines={["Política de", <span key="b" className="text-naranja-ink">privacidad.</span>]} intro="[CONFIRMAR] Texto base a revisar por el asesor legal del cliente." />

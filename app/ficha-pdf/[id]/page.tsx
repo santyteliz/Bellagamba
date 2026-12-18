@@ -7,6 +7,7 @@ import { getAllProperties, getPropertyById } from "@/lib/properties";
 import { formatM2, formatPrice } from "@/lib/format";
 import { OPERACION_LABEL } from "@/lib/properties/filters";
 import { SITE } from "@/lib/site";
+import { getContent } from "@/lib/cms";
 import { PrintBar, PrintAsesor } from "@/components/ficha/PrintBar";
 
 export const revalidate = 3600;
@@ -18,6 +19,7 @@ export async function generateStaticParams() {
 
 /** Versión imprimible de la ficha (Guardar como PDF) con logo, fotos y datos. Pensada para asesores. */
 export default async function FichaPDF({ params }: { params: Promise<{ id: string }> }) {
+  await getContent(); // datos de contacto editables desde el panel
   const { id } = await params;
   const p = await getPropertyById(Number(id));
   if (!p) notFound();
